@@ -28,6 +28,7 @@ public final class BillingTestFixture {
     private Instant now = Instant.parse("2027-03-10T12:00:00Z");
     private final AtomicInteger seq = new AtomicInteger(1);
     private boolean forceSubscriptionUpdateConflict;
+    private boolean forceInvoiceStatusUpdateConflict;
     private boolean forceUsageRaceOnInsert;
     private UsageRecord racedUsageToReturn;
 
@@ -186,6 +187,11 @@ public final class BillingTestFixture {
         }
 
         @Override
+        public Optional<Invoice> findByIdForUpdate(String id) {
+            return findById(id);
+        }
+
+        @Override
         public List<Invoice> findByAccount(String accountId) {
             return invoiceMap.values().stream()
                     .filter(i -> i.accountId().equals(accountId))
@@ -213,6 +219,19 @@ public final class BillingTestFixture {
                         status, cur.issuedAt(), paidAt));
             }
         }
+
+        @Override
+        public boolean updateStatusIfOpen(String id, InvoiceStatus status, Instant paidAt) {
+            if (forceInvoiceStatusUpdateConflict) {
+                return false;
+            }
+            Invoice cur = invoiceMap.get(id);
+            if (cur == null || cur.status() != InvoiceStatus.OPEN) {
+                return false;
+            }
+            updateStatus(id, status, paidAt);
+            return true;
+        }
     };
 
     public final AuditEventRepository auditEvents = new AuditEventRepository() {
@@ -229,6 +248,7 @@ public final class BillingTestFixture {
         }
     };
 
+    public final InMemoryPaymentRepository payments = new InMemoryPaymentRepository();
     public final AuditService auditService = new AuditService(auditEvents, ids, clock);
     public final PlanService planService = new PlanService(plans);
     public final AccountService accountService = new AccountService(accounts, auditService, ids, clock);
@@ -236,7 +256,7 @@ public final class BillingTestFixture {
             subscriptions, accountService, planService, invoices, auditService, ids, clock);
     public final UsageService usageService = new UsageService(usage, subscriptionService, planService, ids, clock);
     public final InvoiceService invoiceService = new InvoiceService(
-            invoices, subscriptions, accountService, planService, usageService, auditService, ids, clock);
+            invoices, payments, subscriptions, accountService, planService, usageService, auditService, ids, clock);
 
     public void setNow(Instant nextNow) {
         this.now = nextNow;
@@ -244,6 +264,10 @@ public final class BillingTestFixture {
 
     public void setForceSubscriptionUpdateConflict(boolean value) {
         this.forceSubscriptionUpdateConflict = value;
+    }
+
+    public void setForceInvoiceStatusUpdateConflict(boolean value) {
+        this.forceInvoiceStatusUpdateConflict = value;
     }
 
     public void simulateUsageInsertRace(UsageRecord winner) {

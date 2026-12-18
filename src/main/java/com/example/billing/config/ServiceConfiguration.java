@@ -7,6 +7,7 @@ import com.example.billing.application.AuditService;
 import com.example.billing.application.IdGenerator;
 import com.example.billing.application.InvoiceRepository;
 import com.example.billing.application.InvoiceService;
+import com.example.billing.application.PaymentRepository;
 import com.example.billing.application.PlanRepository;
 import com.example.billing.application.PlanService;
 import com.example.billing.application.SubscriptionRepository;
@@ -83,6 +84,7 @@ public class ServiceConfiguration {
 
     @Bean
     public InvoiceService invoiceService(
+            PaymentRepository payments,
             AccountService accountService,
             PlanService planService,
             UsageService usageService,
@@ -90,6 +92,7 @@ public class ServiceConfiguration {
     ) {
         return new InvoiceService(
                 invoices,
+                payments,
                 subscriptions,
                 accountService,
                 planService,

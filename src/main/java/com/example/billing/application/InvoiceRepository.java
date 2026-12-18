@@ -10,6 +10,8 @@ public interface InvoiceRepository {
 
     Optional<Invoice> findById(String id);
 
+    Optional<Invoice> findByIdForUpdate(String id);
+
     List<Invoice> findByAccount(String accountId);
 
     List<Invoice> findBySubscription(String subscriptionId);
@@ -17,4 +19,6 @@ public interface InvoiceRepository {
     void insert(Invoice invoice);
 
     void updateStatus(String id, InvoiceStatus status, Instant paidAt);
+
+    boolean updateStatusIfOpen(String id, InvoiceStatus status, Instant paidAt);
 }
